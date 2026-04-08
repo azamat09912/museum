@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Салауатты өмір мұражайы</title>
+    <!-- Tailwind CSS для стилей (как в оригинале) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&display=swap');
+        body { font-family: 'Inter', sans-serif; background-color: black; color: white; margin: 0; overflow: hidden; }
+        .hidden { display: none !important; }
+        .cracked-svg { position: absolute; inset: 0; pointer-events: none; opacity: 0.6; mix-blend-mode: screen; }
+    </style>
+</head>
+<body>
+
+    <div id="app" class="relative w-full h-screen flex flex-col overflow-hidden">
+        
+        <!-- Global UI (Progress & Teacher Button) -->
+        <div id="global-controls" class="absolute top-0 left-0 right-0 z-40 p-4 flex justify-between items-center pointer-events-none hidden">
+            <button onclick="toggleTeacherMode(true)" class="p-3 bg-black/40 backdrop-blur-md border border-white/20 rounded-full text-white hover:bg-white/20 transition-all shadow-lg pointer-events-auto">
+                <i data-lucide="users"></i>
+            </button>
+
+            <div class="bg-black/40 backdrop-blur-md border border-white/20 rounded-2xl px-4 py-2 text-white shadow-lg flex items-center gap-3">
+                <div class="hidden sm:block w-24 h-1.5 bg-white/20 rounded-full overflow-hidden">
+                    <div id="progress-bar" class="bg-blue-400 h-full transition-all duration-700" style="width: 0%"></div>
+                </div>
+                <span id="progress-text" class="font-bold text-sm tracking-tighter">0%</span>
+            </div>
+        </div>
+
+        <!-- Notification -->
+        <div id="feedback" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 px-6 py-3 rounded-2xl shadow-2xl flex items-center gap-3 transition-all duration-300 opacity-0 pointer-events-none">
+            <span id="feedback-text" class="font-bold text-sm"></span>
+        </div>
+
+        <!-- VIEWS -->
+
+        <!-- 1. Landing View -->
+        <section id="view-landing" class="relative flex-1 flex flex-col items-center justify-center text-center p-6">
+            <div class="absolute inset-0 bg-cover bg-center transition-transform duration-[20s] scale-110" 
+                 style="background-image: linear-gradient(rgba(0,0,0,0.5), rgba(0,0,0,0.8)), url('https://images.unsplash.com/photo-1554941068-a252680d25d9?auto=format&fit=crop&q=80&w=1200')"></div>
+            <div class="relative z-10 max-w-xl w-full bg-black/20 backdrop-blur-xl p-8 md:p-12 rounded-[2.5rem] border border-white/10 shadow-2xl">
+                <h1 class="text-4xl md:text-5xl font-extrabold text-white mb-6 tracking-tight leading-tight">
+                    Салауатты өмір <br> <span class="text-blue-400">мұражайы</span>
+                </h1>
+                <input type="text" id="user-name-input" placeholder="Есіміңізді жазыңыз..." class="w-full px-6 py-4 bg-white/10 border border-white/20 rounded-2xl text-white placeholder:text-white/30 mb-8 text-center text-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <button onclick="handleStart()" class="w-full py-5 bg-white text-black font-black rounded-2xl transition-all hover:scale-105 uppercase tracking-widest">Мұражайға кіру</button>
+            </div>
+        </section>
+
+        <!-- 2. Lobby View -->
+        <section id="view-lobby" class="relative flex-1 p-6 md:p-12 lg:p-20 overflow-y-auto hidden">
+            <div class="fixed inset-0 bg-cover bg-center opacity-40 pointer-events-none" style="background-image: url('https://images.unsplash.com/photo-1518998053901-5348d3961a04?auto=format&fit=crop&q=80&w=1200')"></div>
+            <div class="relative z-10 max-w-7xl mx-auto">
+                <header class="mb-10 pt-12 text-white">
+                    <h2 class="text-3xl font-bold">Орталық зал</h2>
+                    <p class="opacity-50">Зерттеу үшін залды таңдаңыз:</p>
+                </header>
+                <div id="rooms-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 pb-12">
+                    <!-- Rooms injected by JS -->
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. Room View -->
+        <section id="view-room" class="relative flex-1 flex flex-col overflow-hidden hidden">
+            <div id="room-bg" class="absolute inset-0 bg-cover bg-center opacity-30 pointer-events-none"></div>
+            <div class="relative z-10 flex-1 overflow-y-auto p-6 md:p-12">
+                <div class="max-w-6xl mx-auto w-full">
+                    <header class="flex items-center justify-between mb-10 pt-10">
+                        <button onclick="exitRoom()" class="flex items-center gap-2 px-4 py-2 bg-white/5 border border-white/10 rounded-xl text-white/70 hover:text-white transition-all text-sm font-medium">
+                            <i data-lucide="arrow-left" size="18"></i> Залдан шығу
+                        </button>
+                        <h2 id="room-title" class="text-xl md:text-3xl font-bold text-white"></h2>
+                        <div class="w-24"></div>
+                    </header>
+                    <div id="questions-container" class="grid grid-cols-1 lg:grid-cols-2 gap-12 pb-12">
+                        <!-- Questions injected by JS -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 4. Final View -->
+        <section id="view-final" class="relative flex-1 flex flex-col items-center justify-center text-center p-8 hidden">
+            <div class="absolute inset-0 bg-cover bg-center opacity-80" style="background-image: linear-gradient(rgba(0,0,0,0.7), rgba(0,0,0,0.9)), url('https://images.unsplash.com/photo-1518998053901-5348d3961a04?auto=format&fit=crop&q=80&w=1200')"></div>
+            <div class="relative z-10 max-w-2xl w-full">
+                <h1 class="text-6xl font-black text-white mb-4 italic uppercase">Керемет!</h1>
+                <p id="final-congrats" class="text-xl text-blue-400 mb-10 font-bold uppercase"></p>
+                <div class="grid grid-cols-3 gap-8 bg-white/5 backdrop-blur-xl p-10 rounded-[2.5rem] mb-12 border border-white/10">
+                    <div><p class="text-white/30 text-[10px] uppercase font-bold">Дұрыс</p><p id="stat-correct" class="text-4xl font-black"></p></div>
+                    <div><p class="text-white/30 text-[10px] uppercase font-bold">Қате</p><p id="stat-incorrect" class="text-4xl font-black"></p></div>
+                    <div><p class="text-white/30 text-[10px] uppercase font-bold">Уақыт</p><p id="stat-time" class="text-4xl font-black"></p></div>
+                </div>
+                <button onclick="location.reload()" class="px-10 py-5 bg-white text-black font-black rounded-2xl uppercase tracking-widest">Басынан бастау</button>
+            </div>
+        </section>
+
+        <!-- 5. Teacher Dashboard -->
+        <div id="teacher-dashboard" class="fixed inset-0 bg-slate-50 z-50 overflow-y-auto p-8 hidden text-slate-800">
+            <div class="max-w-6xl mx-auto">
+                <div class="flex justify-between items-center mb-8 bg-white p-6 rounded-2xl shadow-sm border">
+                    <h2 class="text-2xl font-bold flex items-center gap-2"><i data-lucide="bar-chart-3" class="text-blue-600"></i> Бақылау тақтасы</h2>
+                    <button onclick="toggleTeacherMode(false)" class="px-4 py-2 bg-slate-800 text-white rounded-xl flex items-center gap-2">
+                        <i data-lucide="arrow-left" size="18"></i> Ойынға қайту
+                    </button>
+                </div>
+                <div id="teacher-stats-grid" class="grid grid-cols-4 gap-4 mb-8">
+                    <!-- Stats here -->
+                </div>
+                <div class="bg-white rounded-2xl shadow-sm border overflow-hidden">
+                    <table class="w-full text-left">
+                        <thead class="bg-slate-50 text-slate-500 text-xs uppercase">
+                            <tr><th class="px-6 py-4">Сұрақ</th><th class="px-6 py-4">Мәртебе</th><th class="px-6 py-4">Уақыты</th></tr>
+                        </thead>
+                        <tbody id="teacher-history-table" class="divide-y divide-slate-100">
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- DATA ---
+        const rooms = [
+            { id: 'nutrition', title: '🥗 Тамақтану залы', description: 'Дұрыс тамақтану — денсаулық кепілі.', bg: 'https://happydirt.com/wp-content/uploads/2025/05/a06a7414-1024x683.jpg', 
+              questions: [
+                { id: 1, q: 'Қай тағам пайдалы?', options: [{ id: 'A', text: '🥦 Көкөніс және жеміс', isCorrect: true, img: 'https://happydirt.com/wp-content/uploads/2025/05/hd-summer-still-life-v2-1024x683.jpg' }, { id: 'B', text: '🍔 Фастфуд', isCorrect: false }] },
+                { id: 2, q: 'Қай сусын пайдалы?', options: [{ id: 'A', text: '💧 Су', isCorrect: true, img: 'https://media.istockphoto.com/id/1440717302/photo/side-view-close-up-of-healthy-young-female-drinking-pure-still-water-in-morning-caucasian.jpg?s=612x612&w=0&k=20&c=VpjIqBaV31oAL0UeGOrA7h_h4Sk5HT_zua2LwEu1W7k=' }, { id: 'B', text: '🥤 Газды сусын', isCorrect: false }] }
+              ] 
+            },
+            { id: 'sport', title: '🏃 Спорт залы', description: 'Қозғалыс — бұл өмір.', bg: 'https://images.unsplash.com/photo-1534438327276-14e5300c3a48?auto=format&fit=crop&q=80&w=1200', 
+              questions: [
+                { id: 3, q: 'Денсаулық үшін не қажет?', options: [{ id: 'A', text: '⚽ Қозғалыс', isCorrect: true, img: 'https://media.istockphoto.com/id/2153823097/photo/cheerful-athletic-couple-jogging-through-the-park.jpg?s=612x612&w=0&k=20&c=7ZDGNkOSuXWxEmJkKpbisVSvo5mM3d3VcHkVhLhSD1Q=' }, { id: 'B', text: '🛋 Күні бойы отыру', isCorrect: false }] },
+                { id: 4, q: 'Қайсысы пайдалы әдет?', options: [{ id: 'A', text: '🚶 Күнде серуендеу', isCorrect: true, img: 'https://images.unsplash.com/photo-1517130038641-a774d04afb3c?auto=format&fit=crop&q=80&w=800' }, { id: 'B', text: '📱 Ұзақ телефон қарау', isCorrect: false }] }
+              ] 
+            },
+            { id: 'sleep', title: '😴 Ұйқы мәдениеті', description: 'Терең ұйқы — тыныш жүйке жүйесі.', bg: 'https://images.unsplash.com/photo-1541480601022-2308c0f02487?auto=format&fit=crop&q=80&w=1200',
+              questions: [
+                { id: 5, q: 'Оқушы қанша ұйықтауы керек?', options: [{ id: 'A', text: '🛏 7–9 сағат', isCorrect: true, img: 'https://images.unsplash.com/photo-1531353826977-0941b4779a1c?auto=format&fit=crop&q=80&w=800' }, { id: 'B', text: '🌙 3–4 сағат', isCorrect: false }] },
+                { id: 6, q: 'Ұйқы алдында не істеген дұрыс?', options: [{ id: 'A', text: '📵 Телефонды өшіру', isCorrect: true, img: 'https://www.slashgear.com/img/gallery/why-you-need-to-stop-using-your-android-phone-before-going-to-sleep/intro-1660159015.jpg' }, { id: 'B', text: '🎮 Ұзақ ойын ойнау', isCorrect: false }] }
+              ]
+            },
+            { id: 'hygiene', title: '🧼 Гигиена аймағы', description: 'Тазалық — саулық негізі.', bg: 'https://images.unsplash.com/photo-1584622650111-993a426fbf0a?auto=format&fit=crop&q=80&w=1200',
+              questions: [
+                { id: 7, q: 'Қай әрекет дұрыс?', options: [{ id: 'A', text: '🧴 Қолды сабынмен жуу', isCorrect: true, img: 'https://www.cdc.gov/clean-hands/media/images/Untitled-design-21.png' }, { id: 'B', text: '❌ Қол жумай тамақтану', isCorrect: false }] },
+                { id: 8, q: 'Тісті неше рет тазалау керек?', options: [{ id: 'A', text: '😁 Күніне 2 рет', isCorrect: true, img: 'https://www.premierdentistryofeagle.com/wp-content/uploads/brush-your-teeth-the-right-way-tips-for-a-clean-and-healthy-smile-scaled.jpeg' }, { id: 'B', text: '❌ Сирек', isCorrect: false }] }
+              ]
+            },
+            { id: 'habits', title: '🚫 Зиянды әдеттер бөлімі', description: 'Жаман әдеттен аулақ бол.', bg: 'https://res.cloudinary.com/jerrick/image/upload/d_642250b563292b35f27461a7.png,f_jpg,fl_progressive,q_auto,w_1024/679cddb815e36b001df717d5.png',
+              questions: [
+                { id: 9, q: 'Қайсысы зиян?', options: [{ id: 'A', text: '🚬 Темекі', isCorrect: true, img: 'https://www.shutterstock.com/image-vector/male-character-smoking-cigarette-thumbs-600nw-2540389265.jpg' }, { id: 'B', text: '🏃 Спорт', isCorrect: false }] },
+                { id: 10, q: 'Қайсысы дұрыс таңдау?', options: [{ id: 'A', text: '💪 Денсаулықты сақтау', isCorrect: true, img: 'https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?auto=format&fit=crop&q=80&w=800' }, { id: 'B', text: '⚠️ Зиянды әдет', isCorrect: false }] }
+              ]
+            }
+        ];
+
+        // --- STATE ---
+        let userName = '';
+        let currentView = 'landing';
+        let solvedQuestions = {}; // id: img_url
+        let stats = { correct: 0, incorrect: 0, history: [] };
+        let startTime = null;
+        const totalQuestions = 10;
+
+        // --- DOM Elements ---
+        const views = {
+            landing: document.getElementById('view-landing'),
+            lobby: document.getElementById('view-lobby'),
+            room: document.getElementById('view-room'),
+            final: document.getElementById('view-final')
+        };
+
+        // --- FUNCTIONS ---
+        function switchView(viewName) {
+            Object.keys(views).forEach(key => views[key].classList.add('hidden'));
+            views[viewName].classList.remove('hidden');
+            currentView = viewName;
+            
+            if (viewName !== 'landing') {
+                document.getElementById('global-controls').classList.remove('hidden');
+            }
+        }
+
+        function handleStart() {
+            const input = document.getElementById('user-name-input');
+            if (!input.value.trim()) return;
+            userName = input.value;
+            startTime = Date.now();
+            renderLobby();
+            switchView('lobby');
+            lucide.createIcons();
+        }
+
+        function renderLobby() {
+            const grid = document.getElementById('rooms-grid');
+            grid.innerHTML = rooms.map(room => {
+                const solvedInRoom = room.questions.filter(q => solvedQuestions[q.id]).length;
+                const prg = Math.round((solvedInRoom / room.questions.length) * 100);
+                return `
+                    <div onclick="enterRoom('${room.id}')" class="group relative aspect-square bg-slate-900 rounded-[2rem] overflow-hidden cursor-pointer border border-white/5 hover:border-blue-500/40 transition-all">
+                        <img src="${room.bg}" class="absolute inset-0 w-full h-full object-cover opacity-50 group-hover:scale-110 transition-transform duration-1000">
+                        <div class="absolute inset-0 bg-gradient-to-t from-black via-black/20 to-transparent"></div>
+                        <div class="absolute inset-0 p-8 flex flex-col justify-end">
+                            <h3 class="text-2xl font-bold text-white mb-2">${room.title}</h3>
+                            <p class="text-white/50 text-sm mb-4">${room.description}</p>
+                            <div class="flex items-center gap-3">
+                                <div class="h-1.5 flex-1 bg-white/10 rounded-full overflow-hidden">
+                                    <div class="h-full bg-blue-500" style="width: ${prg}%"></div>
+                                </div>
+                                <span class="text-[10px] text-white/40 uppercase font-black">${prg}%</span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function enterRoom(roomId) {
+            const room = rooms.find(r => r.id === roomId);
+            document.getElementById('room-title').innerText = room.title;
+            document.getElementById('room-bg').style.backgroundImage = `url(${room.bg})`;
+            renderQuestions(room);
+            switchView('room');
+            lucide.createIcons();
+        }
+
+        function exitRoom() {
+            renderLobby();
+            switchView('lobby');
+        }
+
+        function renderQuestions(room) {
+            const container = document.getElementById('questions-container');
+            container.innerHTML = room.questions.map((q, idx) => {
+                const isSolved = solvedQuestions[q.id];
+                return `
+                    <div class="flex flex-col">
+                        <div id="frame-${q.id}" class="relative aspect-video bg-white/5 rounded-[2rem] border-4 border-slate-900 shadow-2xl overflow-hidden mb-6">
+                            ${isSolved ? 
+                                `<img src="${isSolved}" class="w-full h-full object-cover animate-in fade-in">` : 
+                                `<div class="w-full h-full flex items-center justify-center p-8 text-center">
+                                    <div class="z-10">
+                                        <p class="text-white/20 text-[10px] font-black uppercase mb-3">Экспонат №${idx+1}</p>
+                                        <p class="text-white/70 font-medium">${q.q}</p>
+                                    </div>
+                                    <div id="crack-${q.id}" class="hidden cracked-svg">
+                                        <svg viewBox="0 0 100 100" class="w-full h-full stroke-white/30"><path d="M50 50 L10 10 M50 50 L90 20 M50 50 L20 80" fill="none"/></svg>
+                                    </div>
+                                </div>`
+                            }
+                        </div>
+                        <div class="space-y-3 ${isSolved ? 'hidden' : ''}">
+                            ${q.options.map(opt => `
+                                <button onclick="handleAnswer(${q.id}, '${opt.id}', '${room.id}')" class="w-full p-5 bg-white/5 border border-white/10 rounded-2xl text-white text-left hover:bg-blue-600 transition-all flex justify-between">
+                                    <span>${opt.text}</span>
+                                    <i data-lucide="zap" size="16" class="opacity-20"></i>
+                                </button>
+                            `).join('')}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function handleAnswer(qId, optId, roomId) {
+            const room = rooms.find(r => r.id === roomId);
+            const question = room.questions.find(q => q.id === qId);
+            const option = question.options.find(o => o.id === optId);
+
+            if (option.isCorrect) {
+                solvedQuestions[qId] = option.img;
+                stats.correct++;
+                stats.history.push({ q: question.q, status: 'correct', time: new Date().toLocaleTimeString() });
+                showFeedback('success', 'Тамаша! Экспонат жиналды.');
+                
+                const progress = Math.round((Object.keys(solvedQuestions).length / totalQuestions) * 100);
+                updateProgress(progress);
+                
+                renderQuestions(room);
+                if (progress === 100) setTimeout(showFinal, 1500);
+            } else {
+                stats.incorrect++;
+                stats.history.push({ q: question.q, status: 'incorrect', time: new Date().toLocaleTimeString() });
+                document.getElementById(`crack-${qId}`)?.classList.remove('hidden');
+                showFeedback('error', 'Қате жауап. Қайта байқап көр.');
+            }
+            lucide.createIcons();
+        }
+
+        function updateProgress(p) {
+            document.getElementById('progress-bar').style.width = p + '%';
+            document.getElementById('progress-text').innerText = p + '%';
+        }
+
+        function showFeedback(type, text) {
+            const fb = document.getElementById('feedback');
+            const fbt = document.getElementById('feedback-text');
+            fb.className = `fixed top-16 left-1/2 -translate-x-1/2 z-50 px-6 py-3 rounded-2xl shadow-2xl flex items-center gap-3 transition-all duration-300 opacity-100 ${type === 'success' ? 'bg-green-600' : 'bg-red-600'}`;
+            fbt.innerText = text;
+            setTimeout(() => fb.classList.add('opacity-0'), 2000);
+        }
+
+        function showFinal() {
+            switchView('final');
+            document.getElementById('final-congrats').innerText = `${userName}, мұражай толық жиналды!`;
+            document.getElementById('stat-correct').innerText = stats.correct;
+            document.getElementById('stat-incorrect').innerText = stats.incorrect;
+            document.getElementById('stat-time').innerText = Math.floor((Date.now() - startTime) / 60000) + 'м';
+        }
+
+        function toggleTeacherMode(show) {
+            const dash = document.getElementById('teacher-dashboard');
+            if (show) {
+                dash.classList.remove('hidden');
+                renderTeacherStats();
+            } else {
+                dash.classList.add('hidden');
+            }
+            lucide.createIcons();
+        }
+
+        function renderTeacherStats() {
+            const prg = Math.round((Object.keys(solvedQuestions).length / totalQuestions) * 100);
+            document.getElementById('teacher-stats-grid').innerHTML = `
+                <div class="bg-white p-4 rounded-2xl border">
+                    <p class="text-slate-400 text-xs uppercase">Оқушы</p>
+                    <p class="text-lg font-bold">${userName || '—'}</p>
+                </div>
+                <div class="bg-white p-4 rounded-2xl border">
+                    <p class="text-slate-400 text-xs uppercase">Дұрыс</p>
+                    <p class="text-lg font-bold text-green-600">${stats.correct}</p>
+                </div>
+                <div class="bg-white p-4 rounded-2xl border">
+                    <p class="text-slate-400 text-xs uppercase">Қате</p>
+                    <p class="text-lg font-bold text-red-500">${stats.incorrect}</p>
+                </div>
+                <div class="bg-white p-4 rounded-2xl border">
+                    <p class="text-slate-400 text-xs uppercase">Прогресс</p>
+                    <p class="text-lg font-bold text-blue-600">${prg}%</p>
+                </div>
+            `;
+            document.getElementById('teacher-history-table').innerHTML = stats.history.map(item => `
+                <tr>
+                    <td class="px-6 py-4 text-sm">${item.q}</td>
+                    <td class="px-6 py-4">
+                        <span class="px-2 py-1 rounded-full text-xs ${item.status === 'correct' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}">
+                            ${item.status === 'correct' ? 'Дұрыс' : 'Қате'}
+                        </span>
+                    </td>
+                    <td class="px-6 py-4 text-xs text-slate-400">${item.time}</td>
+                </tr>
+            `).join('');
+        }
+
+        // Initialize Icons
+        lucide.createIcons();
+    </script>
+</body>
+</html>
